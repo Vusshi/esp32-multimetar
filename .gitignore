@@ -1,0 +1,9 @@
+# PlatformIO
+.pio/
+.vscode/
+
+# Lični podaci (WiFi lozinka, BIPApi ključ) - nikad na GitHub
+include/secrets.h
+
+# Python
+__pycache__/

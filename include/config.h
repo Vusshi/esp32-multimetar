@@ -1,0 +1,64 @@
+#pragma once
+
+// 1 = Wokwi: potenciometri umjesto mjernih kola, kondenzator po modelu RC kola
+// 0 = pravi hardver
+#define SIMULACIJA 1
+
+// lažni skokovi u simulaciji, da se vidi rad Z-score filtera
+#define SIMULIRAJ_SMETNJE 1
+
+// Analogni ulazi su na ADC1 (GPIO 32-39), jer ADC2 ne radi dok je WiFi uključen.
+const int PIN_NAPON     = 34;
+const int PIN_STRUJA    = 35;
+const int PIN_OTPOR     = 32;
+const int PIN_KAPACITET = 33;
+
+const int PIN_PUNJENJE   = 25;
+const int PIN_PRAZNJENJE = 26;
+
+const int PIN_LED_OK    = 16;
+const int PIN_LED_ALARM = 17;
+const int PIN_ZUJALICA  = 27;
+
+const int PIN_TASTER_REZIM   = 18;
+const int PIN_TASTER_POSALJI = 19;
+
+const int LCD_ADRESA = 0x27;   // SDA = 21, SCL = 22
+
+// Mjerna kola (iste vrijednosti kao u maturskom radu)
+const float VCC        = 3.3;
+const int   ADC_MAX    = 4095;      // 12-bitni ADC
+
+const float R1         = 100000.0;  // djelitelj napona, faktor (R1 + R2) / R2 = 11
+const float R2         = 10000.0;
+const float RS         = 36.67;     // šant: 3 x 110 oma paralelno
+const float RREF       = 10000.0;
+const float R_PUNJENJA = 10000.0;
+
+// 63,2 % od 4095: tada je prošlo τ = R·C
+const int   ADC_TAU    = 2588;
+
+// Pragovi alarma, mijenjaju se komandom THR
+const float PRAG_NAPON     = 12.0;      // V
+const float PRAG_STRUJA    = 0.05;      // A
+const float PRAG_OTPOR     = 100000.0;  // oma, iznad toga smatramo da je kolo otvoreno
+const float PRAG_KAPACITET = 80e-6;     // F
+
+// Periodi u ms
+const unsigned long PERIOD_OCITAVANJA  = 50;
+const unsigned long PERIOD_EKRANA      = 300;
+const unsigned long PERIOD_TELEMETRIJE = 60000;
+const unsigned long PRVO_SLANJE        = 15000;
+const unsigned long PERIOD_KOMANDI     = 10000;
+const unsigned long RAZMAK_ALARMA      = 60000;
+const unsigned long PERIOD_VREMENA     = 3600000;
+
+// Z-score filter
+const int   PROZOR_FILTERA = 20;
+const float Z_GRANICA      = 3.0;
+const int   MAX_ODBACENIH  = 5;   // toliko odstupanja zaredom = signal se stvarno promijenio
+
+#define BIPAPI_SERVER        "https://bipfunctionns2024.azurewebsites.net/api/"
+#define PRIMALAC_TELEMETRIJA "iot2025"
+#define PRIMALAC_ALARM       "alarm"
+#define PRIMALAC_KOMANDE     "multimetar-5-24"

@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "author": "Vukasin Todorovic",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-lcd1602", "id": "lcd", "top": -160, "left": 140, "attrs": { "pins": "i2c" } },
+    { "type": "wokwi-potentiometer", "id": "potU", "top": -120, "left": -330, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "potI", "top": -120, "left": -230, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "potR", "top": -10, "left": -330, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "potC", "top": -10, "left": -230, "attrs": {} },
+    { "type": "wokwi-led", "id": "ledOk", "top": 60, "left": 250, "attrs": { "color": "green" } },
+    { "type": "wokwi-led", "id": "ledAlarm", "top": 60, "left": 300, "attrs": { "color": "red" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 150, "left": 230, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r2", "top": 150, "left": 280, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-buzzer", "id": "bz", "top": 110, "left": -250, "attrs": { "volume": "0.2" } },
+    { "type": "wokwi-pushbutton", "id": "btnRezim", "top": 240, "left": 230, "attrs": { "color": "blue", "label": "REZIM" } },
+    { "type": "wokwi-pushbutton", "id": "btnPosalji", "top": 300, "left": 230, "attrs": { "color": "yellow", "label": "POSALJI" } }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+
+    [ "lcd:GND", "esp:GND.2", "black", [] ],
+    [ "lcd:VCC", "esp:VIN", "red", [] ],
+    [ "lcd:SDA", "esp:D21", "green", [] ],
+    [ "lcd:SCL", "esp:D22", "purple", [] ],
+
+    [ "potU:VCC", "esp:3V3", "red", [] ],
+    [ "potU:GND", "esp:GND.1", "black", [] ],
+    [ "potU:SIG", "esp:D34", "orange", [] ],
+    [ "potI:VCC", "esp:3V3", "red", [] ],
+    [ "potI:GND", "esp:GND.1", "black", [] ],
+    [ "potI:SIG", "esp:D35", "orange", [] ],
+    [ "potR:VCC", "esp:3V3", "red", [] ],
+    [ "potR:GND", "esp:GND.1", "black", [] ],
+    [ "potR:SIG", "esp:D32", "orange", [] ],
+    [ "potC:VCC", "esp:3V3", "red", [] ],
+    [ "potC:GND", "esp:GND.1", "black", [] ],
+    [ "potC:SIG", "esp:D33", "orange", [] ],
+
+    [ "esp:RX2", "ledOk:A", "green", [] ],
+    [ "ledOk:C", "r1:1", "black", [] ],
+    [ "r1:2", "esp:GND.1", "black", [] ],
+    [ "esp:TX2", "ledAlarm:A", "red", [] ],
+    [ "ledAlarm:C", "r2:1", "black", [] ],
+    [ "r2:2", "esp:GND.1", "black", [] ],
+
+    [ "bz:1", "esp:GND.1", "black", [] ],
+    [ "bz:2", "esp:D27", "blue", [] ],
+
+    [ "btnRezim:1.l", "esp:D18", "blue", [] ],
+    [ "btnRezim:2.l", "esp:GND.1", "black", [] ],
+    [ "btnPosalji:1.l", "esp:D19", "yellow", [] ],
+    [ "btnPosalji:2.l", "esp:GND.1", "black", [] ]
+  ],
+  "dependencies": {}
+}
