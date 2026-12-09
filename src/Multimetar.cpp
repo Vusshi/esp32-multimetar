@@ -1,6 +1,11 @@
 #include "Multimetar.h"
 #include <math.h>
 
+#if KORISTI_ADS1115
+#include <Adafruit_ADS1X15.h>
+static Adafruit_ADS1115 ads;
+#endif
+
 static const unsigned long VRIJEME_PRAZNJENJA = 500;     // ms
 static const unsigned long MAX_PUNJENJE_US    = 3000000; // us
 
@@ -9,6 +14,9 @@ void Multimetar::begin() {
     pinMode(PIN_PUNJENJE, OUTPUT);
     digitalWrite(PIN_PUNJENJE, LOW);
     pinMode(PIN_PRAZNJENJE, INPUT);
+#if KORISTI_ADS1115
+    if (!ads.begin(ADS_ADRESA)) Serial.println("ADS1115 nije pronadjen na I2C");
+#endif
     postaviRezim(NAPON);
 }
 
@@ -31,6 +39,10 @@ void Multimetar::postaviRezim(Rezim r) {
     digitalWrite(PIN_PUNJENJE, LOW);
     pinMode(PIN_PRAZNJENJE, OUTPUT);
     digitalWrite(PIN_PRAZNJENJE, LOW);
+#if KORISTI_ADS1115
+    // struja: napon na šantu od 1 oma je mali, pa ga ADS pojačava 16 puta
+    ads.setGain(r == STRUJA ? GAIN_SIXTEEN : GAIN_ONE);
+#endif
 }
 
 void Multimetar::sljedeciRezim() {
@@ -46,8 +58,15 @@ int Multimetar::pinRezima() const {
     }
 }
 
-int Multimetar::procitajAdc(int pin) {
-    int adc = analogRead(pin);
+// Sirova vrijednost: 0..4095 sa ESP32 ili -32768..32767 sa ADS1115
+int Multimetar::procitajSirovo() {
+#if KORISTI_ADS1115
+    int kanal = trenutniRezim == NAPON  ? ADS_KANAL_NAPON
+              : trenutniRezim == STRUJA ? ADS_KANAL_STRUJA
+              :                           ADS_KANAL_OTPOR;
+    return ads.readADC_SingleEnded(kanal);
+#else
+    int adc = analogRead(pinRezima());
 #if SIMULACIJA && SIMULIRAJ_SMETNJE
     // 2 % očitavanja dobije lažan skok
     if (random(100) < 2) {
@@ -56,10 +75,21 @@ int Multimetar::procitajAdc(int pin) {
     }
 #endif
     return adc;
+#endif
 }
 
-float Multimetar::izracunaj(float adc) const {
-    float vout = adc * VCC / ADC_MAX;
+float Multimetar::uVolte(float sirovo) const {
+#if KORISTI_ADS1115
+    // ADS1115: 32768 koraka na opseg ±4,096 V (pojačanje 1) ili ±0,256 V (pojačanje 16)
+    float opseg = trenutniRezim == STRUJA ? 0.256 : 4.096;
+    return sirovo * opseg / 32768;
+#else
+    return sirovo * VCC / ADC_MAX;
+#endif
+}
+
+float Multimetar::izracunaj(float sirovo) const {
+    float vout = uVolte(sirovo);
     switch (trenutniRezim) {
         case NAPON:
             return vout * (R1 + R2) / R2;
@@ -82,7 +112,7 @@ void Multimetar::azuriraj() {
     if (millis() - zadnjeOcitavanje < PERIOD_OCITAVANJA) return;
     zadnjeOcitavanje = millis();
 
-    int adc = procitajAdc(pinRezima());
+    int adc = procitajSirovo();
     if (!filter.dodaj(adc)) {
         Serial.printf("Z-score: odbaceno ocitavanje %d (srednja %.0f)\r\n", adc, filter.srednja());
         return;

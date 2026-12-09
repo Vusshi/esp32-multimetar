@@ -32,9 +32,6 @@ with schemdraw.Drawing(show=False) as d:
             elm.IcPin(name="GPIO26", side="left", anchorname="P26"),
             elm.IcPin(name="GPIO25", side="left", anchorname="P25"),
             elm.IcPin(name="GPIO33", side="left", anchorname="P33"),
-            elm.IcPin(name="GPIO32", side="left", anchorname="P32"),
-            elm.IcPin(name="GPIO35", side="left", anchorname="P35"),
-            elm.IcPin(name="GPIO34", side="left", anchorname="P34"),
             elm.IcPin(name="GPIO22 (SCL)", side="right", anchorname="P22"),
             elm.IcPin(name="GPIO21 (SDA)", side="right", anchorname="P21"),
             elm.IcPin(name="GPIO19", side="right", anchorname="P19"),
@@ -51,8 +48,7 @@ with schemdraw.Drawing(show=False) as d:
     ).at((0, 0))
     d.add(esp)
 
-    for a, ime in [("P34", "GPIO34"), ("P35", "GPIO35"), ("P32", "GPIO32"),
-                   ("P33", "GPIO33"), ("P25", "GPIO25"), ("P26", "GPIO26")]:
+    for a, ime in [("P33", "GPIO33"), ("P25", "GPIO25"), ("P26", "GPIO26")]:
         d.here = getattr(esp, a)
         mreza(d, ime, "left")
     for a, ime in [("P16", "GPIO16"), ("P17", "GPIO17"), ("P27", "GPIO27"),
@@ -80,17 +76,17 @@ with schemdraw.Drawing(show=False) as d:
     d.add(elm.Resistor().down().label("R2\n10 kΩ", loc="bottom"))
     d.add(elm.Ground())
     d.add(elm.Line().at(n.center).right().length(2))
-    mreza(d, "GPIO34")
+    mreza(d, "A0")
 
     # Struja: šant Rs prema GND
-    naslov_bloka(d, (X1 - 1, 9.5), "Struja (do 90 mA)")
+    naslov_bloka(d, (X1 - 1, 9.5), "Struja (do 250 mA)")
     d.add(elm.Dot(open=True).at((X1, 8)).label("I ulaz", loc="left"))
     d.add(elm.Line().down().length(1.2))
     n = d.add(elm.Dot())
-    d.add(elm.Resistor().down().label("Rs = 36,67 Ω\n(3 × 110 Ω\nparalelno)", loc="bottom"))
+    d.add(elm.Resistor().down().label("Rs\n1 Ω", loc="bottom"))
     d.add(elm.Ground())
     d.add(elm.Line().at(n.center).right().length(2))
-    mreza(d, "GPIO35")
+    mreza(d, "A1")
 
     # Otpor: Rx prema 3,3 V, Rref prema GND
     naslov_bloka(d, (X0 - 1, -1.5), "Otpor")
@@ -104,7 +100,7 @@ with schemdraw.Drawing(show=False) as d:
     d.add(elm.Resistor().down().label("Rref\n10 kΩ", loc="bottom"))
     d.add(elm.Ground())
     d.add(elm.Line().at(n.center).right().length(2))
-    mreza(d, "GPIO32")
+    mreza(d, "A2")
 
     # Kapacitet: punjenje kroz 10 kΩ, pražnjenje kroz 220 Ω
     naslov_bloka(d, (X1 - 1, -1.5), "Kapacitet")
@@ -170,14 +166,43 @@ with schemdraw.Drawing(show=False) as d:
         d.add(elm.Line().at(p1).to(p2))
     d.add(elm.Label().at((X3 + 5, -4.5)).label("LCD 16x2\nPCF8574"))
 
+    # ADS1115: napon, struja i otpor
+    naslov_bloka(d, (X2 - 1, -8.6), "ADS1115 (16 bita, I2C 0x48)")
+    ads = elm.Ic(
+        pins=[elm.IcPin(name="A3", side="left", anchorname="A3"),
+              elm.IcPin(name="A2", side="left", anchorname="A2"),
+              elm.IcPin(name="A1", side="left", anchorname="A1"),
+              elm.IcPin(name="A0", side="left", anchorname="A0"),
+              elm.IcPin(name="ADDR", side="right", anchorname="ADDR"),
+              elm.IcPin(name="SCL", side="right", anchorname="SCL"),
+              elm.IcPin(name="SDA", side="right", anchorname="SDA"),
+              elm.IcPin(name="VDD", side="top", anchorname="VDD"),
+              elm.IcPin(name="GND", side="bottom", anchorname="GND")],
+        edgepadW=2.0, edgepadH=0.6, pinspacing=1.0, leadlen=1.0, label="ADS1115",
+    ).theta(0).at((X2 + 2, -15))
+    d.add(ads)
+    for a in ["A0", "A1", "A2"]:
+        d.here = getattr(ads, a)
+        mreza(d, a, "left")
+    for a in ["SDA", "SCL"]:
+        d.here = getattr(ads, a)
+        mreza(d, a, "right")
+    d.here = ads.VDD
+    mreza(d, "3V3", "top")
+    d.here = ads.GND
+    d.add(elm.Ground())
+    d.add(elm.Line().at(ads.ADDR).right().length(0.6))
+    d.add(elm.Ground())
+
     # Naslov
     d.add(elm.Label().at((-18, 12)).label(
         "ESP32 IoT multimetar – električna šema    Vukašin Todorović, 5/24",
         fontsize=14, halign="left"))
 
-    d.add(elm.Label().at((-3, -9.5)).label(
-        "Priključci sa istim imenom (npr. GPIO34, SDA, 5V) su spojeni.\n"
-        "U Wokwi simulaciji mjerna kola zamjenjuju potenciometri na GPIO 34, 35, 32 i 33.",
+    d.add(elm.Label().at((-18, -13)).label(
+        "Priključci sa istim imenom (npr. A0, SDA, 5V) su spojeni.\n"
+        "ADS1115 mjeri napon, struju i otpor (KORISTI_ADS1115 1), a kapacitet mjeri ESP32 na GPIO 33.\n"
+        "U Wokwi simulaciji (bez ADS1115) potenciometri daju ove napone na GPIO 34, 35, 32 i 33.",
         fontsize=10, halign="left"))
 
     d.save(os.path.join(FOLDER, "sema.svg"))

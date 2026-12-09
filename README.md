@@ -42,9 +42,9 @@ a GPIO 16 i 17 kao RX2 i TX2.
 
 | Dio | Pin | Napomena |
 |---|---|---|
-| Napon (izlaz djelitelja) | GPIO 34 | ADC1 |
-| Struja (napon na šantu) | GPIO 35 | ADC1 |
-| Otpor (napon na Rref) | GPIO 32 | ADC1 |
+| Napon (izlaz djelitelja) | GPIO 34 ili ADS1115 A0 | ADC1 bez ADS1115 |
+| Struja (napon na šantu) | GPIO 35 ili ADS1115 A1 | ADC1 bez ADS1115 |
+| Otpor (napon na Rref) | GPIO 32 ili ADS1115 A2 | ADC1 bez ADS1115 |
 | Kapacitet (napon na C) | GPIO 33 | ADC1 |
 | Punjenje kondenzatora | GPIO 25 | samo na pravom hardveru |
 | Pražnjenje kondenzatora | GPIO 26 | samo na pravom hardveru |
@@ -52,6 +52,7 @@ a GPIO 16 i 17 kao RX2 i TX2.
 | Zujalica | GPIO 27 | |
 | Taster REŽIM / POŠALJI | GPIO 18 / 19 | prema GND, INPUT_PULLUP |
 | LCD 16x2 I2C (0x27) | SDA 21, SCL 22 | napajanje sa VIN (5 V) |
+| ADS1115 I2C (0x48) | SDA 21, SCL 22 | napajanje 3,3 V, ADDR na GND |
 
 Analogni ulazi su na ADC1, jer ADC2 ne radi dok je WiFi uključen.
 GPIO 34 i 35 su samo ulazi, što ovdje i treba.
@@ -61,12 +62,14 @@ GPIO 34 i 35 su samo ulazi, što ovdje i treba.
 ![Električna šema](docs/sema.png)
 
 
-ADC je 12-bitni: `Vout = adc · 3,3 / 4095`.
+Napon na izlazu kola (Vout) daje:
+- ESP32 ADC (12 bita): `Vout = adc · 3,3 / 4095`
+- ADS1115 (16 bita): `Vout = sirovo · opseg / 32768`, opseg ±4,096 V (pojačanje 1) ili ±0,256 V za struju (pojačanje 16)
 
 | Veličina | Kolo | Formula | Opseg |
 |---|---|---|---|
 | Napon | djelitelj R1 = 100 kΩ, R2 = 10 kΩ (faktor 11) | Vin = Vout · (R1 + R2) / R2 | 0–36 V |
-| Struja | šant Rs = 36,67 Ω (3 × 110 Ω paralelno) prema GND | I = Vs / Rs | do 90 mA |
+| Struja | šant Rs prema GND: 1 Ω sa ADS1115, 36,67 Ω (3 × 110 Ω) bez njega | I = Vs / Rs | do 250 mA / do 90 mA |
 | Otpor | Rx prema 3,3 V, Rref = 10 kΩ prema GND | Rx = Rref · (Vcc − Vout) / Vout | ~10 Ω – 1 MΩ |
 | Kapacitet | punjenje kroz R = 10 kΩ | C = τ / R | 0,1–300 µF |
 
@@ -76,6 +79,22 @@ od 3,3 V, što je ADC vrijednost 2588. To vrijeme je vremenska konstanta τ = R�
 pa je C = τ / R. Mjerenje je mašina stanja (PRAŽNJENJE → PUNJENJE), pa ne
 blokira ostatak programa.
 
+## ADS1115
+
+ADC na ESP32 je nelinearan, posebno blizu 0 V i 3,3 V. Zato pravi hardver za
+napon, struju i otpor koristi spoljašnji 16-bitni A/D konvertor **ADS1115**
+(`KORISTI_ADS1115 1` u `config.h`, biblioteka Adafruit ADS1X15):
+
+- 16 bita i linearan; sa pojačanjem 1 (±4,096 V) korak je 0,125 mV,
+- ugrađeno pojačanje: za struju ±0,256 V (korak 7,8 µV), pa šant može biti
+  samo 1 Ω i skoro ne utiče na struju u kolu (problem iz maturskog rada),
+- na istoj I2C magistrali kao LCD (adresa 0x48), ne troši nove pinove.
+
+Kapacitet se i dalje mjeri ugrađenim ADC-om na GPIO 33: ADS1115 radi najviše
+860 očitavanja u sekundi, a za mjerenje vremena punjenja važnija je brzina od
+preciznosti. Wokwi nema ADS1115, pa je u simulaciji `KORISTI_ADS1115 0`
+(kombinacija `SIMULACIJA 1` i `KORISTI_ADS1115 1` javlja grešku pri buildu).
+
 ## Veza sa maturskim radom
 
 Projekat je nastavak maturskog rada "Izgradnja multimetra pomoću platforme
@@ -83,10 +102,10 @@ Arduino" (2024). Mjerna kola su ista, a mijenja se mikrokontroler i dodaje IoT:
 
 | | Maturski (Arduino Uno) | Ovaj projekat (ESP32) |
 |---|---|---|
-| ADC | 10 bita, 0–1023, 0–5 V | 12 bita, 0–4095, 0–3,3 V |
-| Najmanji korak napona | 5 V / 1023 ≈ 4,9 mV | 3,3 V / 4095 ≈ 0,8 mV |
+| ADC | 10 bita, 0–1023, 0–5 V | 12 bita (ESP32) ili 16 bita (ADS1115) |
+| Najmanji korak napona | 5 V / 1023 ≈ 4,9 mV | 0,8 mV (ESP32), 0,125 mV (ADS1115) |
 | Djelitelj napona | faktor 11 (u kodu `5.0 * 11 / 1023`) | isti, R1 = 100 kΩ, R2 = 10 kΩ |
-| Šant | 36,67 Ω (3 × 110 Ω) i 220 Ω | 36,67 Ω |
+| Šant | 36,67 Ω (3 × 110 Ω) i 220 Ω | 1 Ω sa ADS1115, 36,67 Ω bez njega |
 | Rref za otpor | 1 kΩ, 10 kΩ, 1 MΩ | 10 kΩ |
 | Kondenzator | R = 10 kΩ, 220 Ω, prag 648 od 1023 | isto, prag 2588 od 4095 |
 | Prikaz | Serial Monitor na računaru | LCD 16x2 + BIPApi |
@@ -107,7 +126,8 @@ najtačnije mjeri kad je Rref blizu mjerenog otpora.
 Wokwi ne simulira djelitelj napona ni RC kolo, a nema ni kondenzator. Zato
 (`SIMULACIJA 1` u `config.h`):
 
-- četiri potenciometra daju izlazne napone mjernih kola (0–3,3 V na ADC pinu),
+- četiri potenciometra daju izlazne napone mjernih kola (0–3,3 V na GPIO 34, 35, 32 i 33),
+  a mjeri ih ugrađeni ADC, jer Wokwi nema ADS1115 (`KORISTI_ADS1115 0`),
 - za kapacitet potenciometar bira "nepoznati" kondenzator od 100 nF do 100 µF (logaritamski), a
   napon na kondenzatoru računa se po zakonu punjenja `V(t) = Vcc · (1 − e^(−t/RC))`.
   Algoritam mjerenja (pražnjenje, punjenje, čekanje 63,2 %, C = τ/R) isti je kao
@@ -115,7 +135,7 @@ Wokwi ne simulira djelitelj napona ni RC kolo, a nema ni kondenzator. Zato
 - `SIMULIRAJ_SMETNJE 1` ubacuje lažne skokove u oko 2 % očitavanja, da se vidi
   rad Z-score filtera (u Serial Monitoru: `Z-score: odbaceno ocitavanje`).
 
-Prava mjerna kola su na električnoj šemi. Za pravi hardver: `SIMULACIJA 0`.
+Prava mjerna kola su na električnoj šemi. Za pravi hardver: `SIMULACIJA 0` i `KORISTI_ADS1115 1`.
 
 ## Z-score filter
 

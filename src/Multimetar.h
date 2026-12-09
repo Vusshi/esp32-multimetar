@@ -37,9 +37,10 @@ public:
     bool puniKondenzator() const { return trenutniRezim == KAPACITET && stanjeC == PUNJENJE; }
 
 private:
-    int procitajAdc(int pin);
+    int procitajSirovo();
     int pinRezima() const;
-    float izracunaj(float adc) const;
+    float uVolte(float sirovo) const;
+    float izracunaj(float sirovo) const;
     void azurirajKapacitet();
     int naponKondenzatoraAdc();
 
