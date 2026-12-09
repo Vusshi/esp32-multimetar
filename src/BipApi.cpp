@@ -36,6 +36,7 @@ bool BipApi::procitajVrijeme() {
     if (!povezan()) return false;
     HTTPClient http;
     http.begin(String(BIPAPI_SERVER) + "Time?format=unix");
+    http.setTimeout(HTTP_TIMEOUT_MS);
     int kod = http.GET();
     bool ok = false;
     if (kod == HTTP_CODE_OK) {
@@ -77,6 +78,7 @@ bool BipApi::posaljiPoruku(const char *primalac, const String &tekst) {
 
     HTTPClient http;
     http.begin(String(BIPAPI_SERVER) + "Message");
+    http.setTimeout(HTTP_TIMEOUT_MS);
     http.addHeader("Content-Type", "application/json");
     http.addHeader("x-functions-key", BIPAPI_KLJUC);
     int kod = http.POST(tijelo);
@@ -117,6 +119,7 @@ bool BipApi::procitajKomandu(String &komanda) {
     if (!povezan()) return false;
     HTTPClient http;
     http.begin(String(BIPAPI_SERVER) + "Message?recipient=" PRIMALAC_KOMANDE "&count=1");
+    http.setTimeout(HTTP_TIMEOUT_MS);
     http.addHeader("x-functions-key", BIPAPI_KLJUC);
     int kod = http.GET();
     if (kod != HTTP_CODE_OK) {

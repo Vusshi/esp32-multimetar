@@ -15,7 +15,7 @@ diagram.json           Wokwi šema (DOIT ESP32 DevKit V1, LCD, potenciometri, LE
 wokwi.toml             Wokwi pokreće firmver koji napravi PlatformIO
 include/config.h       pinovi, vrijednosti otpornika, pragovi, periodi
 include/secrets.example.h   primjer za WiFi i BIPApi ključ
-src/main.cpp           glavna petlja: ekran, alarm, tasteri, slanje, komande
+src/main.cpp           FreeRTOS zadaci: loop() (ekran, alarm, tasteri, komande) i MrezaTask (HTTP)
 src/Multimetar.*       mjerenje i formule, mašina stanja za kapacitet
 src/ZScoreFilter.*     odbacivanje pogrešnih očitavanja
 src/BipApi.*           WiFi, HTTPS POST/GET prema BIPApi-ju, vrijeme
@@ -144,13 +144,33 @@ odbacuje ako je `|z| = |x − srednja| / σ > 3`. Ako 5 očitavanja zaredom odst
 signal se stvarno promijenio (npr. okrenut potenciometar), pa se prozor puni
 ispočetka. Na ekranu je srednja vrijednost prozora.
 
+## FreeRTOS zadaci
+
+HTTP zahtjev čeka odgovor servera, ponekad i nekoliko sekundi. Da za to vrijeme
+ne stanu ekran, tasteri i mjerenje, program je podijeljen na dva zadatka
+(isti obrazac kao primjer "Car blinker simulation with Tasks" sa predavanja):
+
+| Zadatak | Jezgro | Šta radi |
+|---|---|---|
+| `loop()` (Arduino loopTask) | 1 | mjerenje, LCD, LED, zujalica, tasteri, izvršavanje komandi |
+| `MrezaTask` | 0 | slanje mjerenja, čitanje komandi i vremena sa servera |
+
+Zadaci ne dijele objekte, nego razmjenjuju podatke preko dva reda (`QueueHandle_t`):
+
+- `redSlanja`: `loop()` stavi mjerenje (`xQueueSend`), `MrezaTask` ga uzme i pošalje,
+- `redKomandi`: `MrezaTask` stavi komandu sa servera, `loop()` je izvrši.
+
+`MrezaTask` se pravi u `setup()` sa `xTaskCreatePinnedToCore` i u svakom krugu
+radi `vTaskDelay(pdMS_TO_TICKS(10))`, pa ostaje vremena i WiFi steku na jezgru 0.
+Mjerenje kapaciteta na jezgru 1 više ne zavisi od mreže.
+
 ## Komunikacija (BIPApi)
 
 | Šta | Zahtjev | Primalac |
 |---|---|---|
 | Mjerenje, svakih 60 s i na taster POŠALJI | POST `Message` | `iot2025` |
 | Alarm, odmah kad vrijednost pređe prag (najviše jednom u minuti) | POST `Message` | `alarm` |
-| Komande, provjera svakih 10 s | GET `Message?recipient=multimetar-5-24&count=1` (vraća najnoviju poruku) | — |
+| Komande, provjera svakih 5 s i odmah pri pokretanju | GET `Message?recipient=multimetar-5-24&count=1` (vraća najnoviju poruku) | — |
 | Vrijeme, na startu i svaki sat | GET `Time?format=unix` | — |
 
 POST i GET za `Message` šalju ključ u zaglavlju `x-functions-key`.
@@ -176,7 +196,8 @@ POST i GET za `Message` šalju ključ u zaglavlju `x-functions-key`.
 | `SEND` | odmah šalje mjerenje |
 
 ESP32 izvršava samo nove komande: pamti zadnji odgovor servera, a komandu koja
-je čekala prije uključenja preskače.
+je čekala prije uključenja preskače. Komande se obrađuju kao u primjeru
+"Komandni procesor za Serial": tabela sa imenom komande i funkcijom koja je izvršava.
 
 ## Alat `tools/poruke.py`
 

@@ -28,13 +28,10 @@ public:
 
     float prag() const { return pragovi[trenutniRezim]; }
     void postaviPrag(float p) { pragovi[trenutniRezim] = p; }
-    bool alarm() const { return vrijednostSpremna && (preko || zadnjaVrijednost > prag()); }
+    // "OL" (van opsega, npr. otvoreno kolo) se samo prikazuje, bez alarma
+    bool alarm() const { return vrijednostSpremna && !preko && zadnjaVrijednost > prag(); }
 
     unsigned long odbacenih() const { return filter.ukupnoOdbacenih(); }
-
-    // Dok se kondenzator puni, mjeri se vrijeme, pa HTTP zahtjev ne smije
-    // zaustaviti program (izmjereno vrijeme bi bilo predugo).
-    bool puniKondenzator() const { return trenutniRezim == KAPACITET && stanjeC == PUNJENJE; }
 
 private:
     int procitajSirovo();

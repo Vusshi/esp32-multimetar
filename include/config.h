@@ -60,7 +60,7 @@ const int   ADC_TAU    = 2588;
 // Pragovi alarma, mijenjaju se komandom THR
 const float PRAG_NAPON     = 12.0;      // V
 const float PRAG_STRUJA    = 0.05;      // A
-const float PRAG_OTPOR     = 100000.0;  // oma, iznad toga smatramo da je kolo otvoreno
+const float PRAG_OTPOR     = 100000.0;  // oma
 const float PRAG_KAPACITET = 80e-6;     // F
 
 // Periodi u ms
@@ -68,7 +68,7 @@ const unsigned long PERIOD_OCITAVANJA  = 50;
 const unsigned long PERIOD_EKRANA      = 300;
 const unsigned long PERIOD_TELEMETRIJE = 60000;
 const unsigned long PRVO_SLANJE        = 15000;
-const unsigned long PERIOD_KOMANDI     = 10000;
+const unsigned long PERIOD_KOMANDI     = 5000;
 const unsigned long RAZMAK_ALARMA      = 60000;
 const unsigned long PERIOD_VREMENA     = 3600000;
 
@@ -76,6 +76,10 @@ const unsigned long PERIOD_VREMENA     = 3600000;
 const int   PROZOR_FILTERA = 20;
 const float Z_GRANICA      = 3.0;
 const int   MAX_ODBACENIH  = 5;   // toliko odstupanja zaredom = signal se stvarno promijenio
+
+// Server ponekad odgovara sporije od 5 s (koliko HTTPClient čeka po defaultu),
+// pa bi čitanje prekinulo sa greškom -11 (read timeout).
+const unsigned int HTTP_TIMEOUT_MS = 10000;
 
 #define BIPAPI_SERVER        "https://bipfunctionns2024.azurewebsites.net/api/"
 #define PRIMALAC_TELEMETRIJA "iot2025"
